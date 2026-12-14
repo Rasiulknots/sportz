@@ -14,8 +14,6 @@ import { getMatchStatus } from '../utils/match-status.js';
 
 export const matchRouter = Router();
 
-const MAX_LIMIT = 100;
-
 // GET /matches
 matchRouter.get('/', async (req, res) => {
     const parsed = listMatchesQuerySchema.safeParse(req.query);
@@ -23,11 +21,11 @@ matchRouter.get('/', async (req, res) => {
     if (!parsed.success) {
         return res.status(400).json({
             error: 'Invalid payload',
-            details: parsed.error.flatten(),
+            details: parsed.error.issues,
         });
     }
 
-    const limit = Math.min(parsed.data.limit ?? 50, MAX_LIMIT);
+    const limit = parsed.data.limit ?? 50;
 
     try {
         const data = await db
@@ -54,7 +52,7 @@ matchRouter.post('/', async (req, res) => {
     if (!parsed.success) {
         return res.status(400).json({
             error: 'Invalid payload',
-            details: parsed.error.flatten(),
+            details: parsed.error.issues,
         });
     }
 
@@ -72,6 +70,16 @@ matchRouter.post('/', async (req, res) => {
                 status: getMatchStatus(startTime, endTime),
             })
             .returning();
+
+        // Broadcast event without affecting database success
+        try {
+            res.app.locals.broadcastMatchCreated?.(event);
+        } catch (broadcastError) {
+            console.error(
+                'Failed to broadcast match creation:',
+                broadcastError
+            );
+        }
 
         return res.status(201).json({
             message: 'Match created successfully',
