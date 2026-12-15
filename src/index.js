@@ -21,14 +21,15 @@ app.get('/', (req, res) => {
 });
 
 app.use('/matches', matchRouter);
-app.use(commentaryRouter);
+app.use('/matches/:id/commentary', commentaryRouter);
 
 // WebSocket setup
-const { wss, broadcastMatchCreated } =
+const { wss, broadcastMatchCreated, broadcastCommentary } =
     attachWebSocketServer(server);
 
 // Make broadcasting available to Express routes
 app.locals.broadcastMatchCreated = broadcastMatchCreated;
+app.locals.broadcastCommentary = broadcastCommentary;
 
 // Start HTTP server
 server.listen(PORT, HOST, () => {
